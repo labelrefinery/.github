@@ -72,8 +72,8 @@ travels — median path length 0.75 m against 8.26 m for real objects.
 
 | | |
 | --- | --- |
-| `sitegen` 🔒 | Synthetic construction MCAP with held-out ground truth. An articulated 20 t excavator, a hauler, workers, stockpiles at the angle of repose, dust. Difficulty lives in the sensor: 1/r² falloff, range-dependent noise, quadratic dropout. A worker at 14 m gets ~20 points. |
-| `Refinery` 🔒 | The pipelines, and the scoring. Cold start from geometry; bootstrap loop to a distilled student. Wiring, not algorithms — every stage below does the work. |
+| [`sitegen`](https://github.com/labelrefinery/sitegen) | Synthetic construction MCAP with held-out ground truth. An articulated 20 t excavator, a hauler, workers, stockpiles at the angle of repose, dust. Difficulty lives in the sensor: 1/r² falloff, range-dependent noise, quadratic dropout. A worker at 14 m gets ~20 points. |
+| [`Refinery`](https://github.com/labelrefinery/Refinery) | The pipelines, and the scoring. Cold start from geometry; bootstrap loop to a distilled student. Wiring, not algorithms — every stage below does the work. |
 
 **Classical geometry** — no checkpoints, runs on a scene it has never seen
 
@@ -89,11 +89,38 @@ travels — median path length 0.75 m against 8.26 m for real objects.
 | | |
 | --- | --- |
 | [`CenterPillars.mojo`](https://github.com/labelrefinery/CenterPillars.mojo) · [`.py`](https://github.com/labelrefinery/CenterPillars.py) | Anchor-free 3D LiDAR detection: [PointPillars](https://arxiv.org/abs/1812.05784) encoder, [SECOND](https://www.mdpi.com/1424-8220/18/10/3337) backbone, [CenterPoint](https://arxiv.org/abs/2006.11275) head. |
-| [`LabelFormer.mojo`](https://github.com/labelrefinery/LabelFormer.mojo) | Trajectory refinement for offboard perception, after [LabelFormer](https://arxiv.org/abs/2311.01444) (CoRL 2023). |
+| [`LabelFormer.mojo`](https://github.com/labelrefinery/LabelFormer.mojo) · [`.py`](https://github.com/labelrefinery/LabelFormer.py) | Trajectory refinement for offboard perception, after [LabelFormer](https://arxiv.org/abs/2311.01444) (CoRL 2023). |
 | [`TrackPermanence.mojo`](https://github.com/labelrefinery/TrackPermanence.mojo) · [`.py`](https://github.com/labelrefinery/TrackPermanence.py) | Occlusion recovery, after [Offline Tracking with Object Permanence](https://arxiv.org/abs/2310.01288). |
 | [`GroundingDino.mojo`](https://github.com/labelrefinery/GroundingDino.mojo) | Open-set detection from a text prompt, after [Grounding DINO](https://arxiv.org/abs/2303.05499) (ECCV 2024). For the classes the detector has no name for. |
 
-🔒 private
+## See it yourself
+
+The scene and the labels are published, and everything renders in
+[Foxglove](https://foxglove.dev) with no custom panel:
+
+```sh
+curl -O https://samples.magmalake.org/sitegen/v0.2.0/site_seed1_60s.mcap    #  86 MB
+curl -O https://samples.magmalake.org/sitegen/v0.2.0/labels_rounds.mcap     # 471 KB
+
+foxglove site_seed1_60s.mcap labels_rounds.mcap    # or drag both in at once
+```
+
+Foxglove merges multiple local files into one playback timeline, so the labels
+line up with the recording frame for frame. In a **3D** panel with *display
+frame* `map`, turn on `/lidar/points`, `/ground_truth/actors`, and the
+`/pred/*` topics — one per round, each independently toggleable.
+
+Scrub to t≈25 s and watch round 0 invent objects on the stockpile while round 2
+leaves them alone. Turn on `/ego/joint_states` in a **Plot** panel for the dig
+cycle; the flat stretch at t≈26–34 s is the machine walking to its second
+station.
+
+Predictions live in their own file on purpose — the recording stays immutable,
+and one 86 MB scene serves any number of pipeline runs.
+
+`sitegen generate` reproduces the scene byte for byte from a seed
+(`sha256 b3140981…`); `sitegen overlay` writes the label file from any
+tracker-schema CSV.
 
 ## How it fits together
 
